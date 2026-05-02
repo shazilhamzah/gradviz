@@ -354,6 +354,59 @@ footer {
 .btn.surg { padding: 0.3rem 0.7rem; font-size: 0.8rem; border-color: #f59e0b; color: #f59e0b; }
 .surgery-result { margin-top: 0.5rem; font-family: monospace; color: var(--primary); font-size: 0.85rem; }
 
+/* ── influence path panel ── */
+.influence-panel {
+  margin-top: 1rem;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+}
+.influence-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+.influence-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 0.6rem;
+}
+.influence-chain-wrapper { display: flex; align-items: center; gap: 4px; }
+.influence-arrow { color: #475569; font-size: 0.85rem; }
+.influence-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: default;
+  border: 1px solid transparent;
+}
+.chip-type { font-size: 0.6rem; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.05em; }
+.chip-label { font-family: monospace; font-size: 0.78rem; }
+.influence-chip.chip-weight  { background: rgba(34,197,94,0.15);  border-color: #22c55e; color: #86efac; }
+.influence-chip.chip-bias    { background: rgba(168,85,247,0.15); border-color: #a855f7; color: #d8b4fe; }
+.influence-chip.chip-input   { background: rgba(14,165,233,0.15); border-color: #0ea5e9; color: #7dd3fc; }
+.influence-chip.chip-op      { background: rgba(245,158,11,0.15); border-color: #f59e0b; color: #fcd34d; }
+.influence-chip.chip-node    { background: rgba(100,116,139,0.15); border-color: #64748b; color: #cbd5e1; }
+.influence-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.5;
+  font-style: italic;
+}
+
 /* ── dataset select ── */
 select {
   width: 100%;

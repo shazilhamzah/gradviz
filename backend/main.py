@@ -23,7 +23,7 @@ app.add_middleware(
 class TrainConfig(BaseModel):
     learning_rate: float = 0.01
     epochs: int = 100
-    hidden_size: list[int] = [4]
+    hidden_size: list[int] = [4, 4]
     graph_depth: int = 2
     max_samples: int = 60
     dataset: str = 'iris'   # 'iris' | 'diabetes' | 'xor'

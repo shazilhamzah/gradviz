@@ -19,6 +19,9 @@ const TrainingView = () => {
     const [stats, setStats] = useState({ healthy: 0, vanishing: 0, exploding: 0 });
     const [selected, setSelected] = useState(null);   // clicked node for surgery
     const [surgeryMsg, setSurgeryMsg] = useState('');
+    const [influencePath, setInfluencePath] = useState([]);
+    const setInfluenceRef = useRef(null);
+    setInfluenceRef.current = setInfluencePath;
     const svgRef = useRef(null);
 
     const surgery = async (action, factor = 1.0) => {
@@ -123,6 +126,28 @@ const TrainingView = () => {
             return '#22c55e';
         };
 
+        // Build downstream adjacency: source → [targets]
+        const downstreamMap = {};
+        links.forEach(l => {
+            const sid = typeof l.source === 'object' ? l.source.id : l.source;
+            const tid = typeof l.target === 'object' ? l.target.id : l.target;
+            if (!downstreamMap[sid]) downstreamMap[sid] = [];
+            downstreamMap[sid].push(tid);
+        });
+
+        // BFS: get all downstream node IDs from a starting node
+        const getDownstream = (startId) => {
+            const visited = new Set([startId]);
+            const queue = [startId];
+            while (queue.length) {
+                const cur = queue.shift();
+                (downstreamMap[cur] || []).forEach(nid => {
+                    if (!visited.has(nid)) { visited.add(nid); queue.push(nid); }
+                });
+            }
+            return visited;
+        };
+
         const link = g.append('g').selectAll('line').data(links).join('line')
             .attr('stroke', edgeColor)
             .attr('stroke-width', d => {
@@ -134,7 +159,53 @@ const TrainingView = () => {
 
         const node = g.append('g').selectAll('g').data(nodes).join('g')
             .style('cursor', 'pointer')
-            .on('click', (_, d) => setSelected(d))
+            .on('click', (_, d) => {
+                setSelected(d);
+                // Highlight downstream path
+                const downstream = getDownstream(d.id);
+                node.style('opacity', n => downstream.has(n.id) ? 1 : 0.15);
+                link.style('opacity', l => {
+                    const sid = typeof l.source === 'object' ? l.source.id : l.source;
+                    return downstream.has(sid) ? 1 : 0.05;
+                }).attr('stroke-width', l => {
+                    const sid = typeof l.source === 'object' ? l.source.id : l.source;
+                    return downstream.has(sid) ? 3 : 0.5;
+                });
+
+                // Build plain-English path
+                const nodeById = {};
+                nodes.forEach(n => { nodeById[n.id] = n; });
+                const readablePath = [];
+                const seen2 = new Set();
+                const q = [d.id];
+                seen2.add(d.id);
+                while (q.length) {
+                    const cur = q.shift();
+                    const cn = nodeById[cur];
+                    if (!cn) continue;
+                    let type = 'Node';
+                    if (!cn.op && cn.label) {
+                        if (cn.label.endsWith('b')) type = 'Bias';
+                        else if (cn.label.includes('w')) type = 'Weight';
+                        else if (cn.label.startsWith('x')) type = 'Input';
+                    } else if (cn.op) {
+                        type = 'Op:' + cn.op;
+                    }
+                    readablePath.push({ id: cur, label: cn.label || cn.op || '?', type, grad: cn.grad });
+                    (downstreamMap[cur] || []).forEach(nid => {
+                        if (!seen2.has(nid)) { seen2.add(nid); q.push(nid); }
+                    });
+                }
+                setInfluenceRef.current(readablePath);
+            })
+            .on('dblclick', () => {
+                // Reset all highlights
+                node.style('opacity', 1);
+                link.style('opacity', 0.7).attr('stroke-width', l => {
+                    const g_abs = l.target?.grad !== undefined ? Math.abs(l.target.grad) : 0;
+                    return Math.min(3, Math.max(1, g_abs * 2 + 0.5));
+                });
+            })
             .call(d3.drag()
                 .on('start', (e, d) => { if (!e.active) sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
                 .on('drag', (e, d) => { d.fx = e.x; d.fy = e.y; })
@@ -308,7 +379,38 @@ const TrainingView = () => {
                                 <button className="btn surg" onClick={() => surgery('scale', 10.0)}>×10</button>
                             </div>
                             {surgeryMsg && <div className="surgery-result">{surgeryMsg}</div>}
-                            <button className="btn small" onClick={() => { setSelected(null); setSurgeryMsg(''); }}>✕ Close</button>
+                            <button className="btn small" onClick={() => { setSelected(null); setSurgeryMsg(''); setInfluencePath([]); }}>✕ Close</button>
+                        </div>
+                    )}
+
+                    {/* Beginner Influence Path */}
+                    {influencePath.length > 0 && (
+                        <div className="influence-panel">
+                            <div className="influence-header">
+                                <span>🔍 Influence Path</span>
+                                <span className="hint-inline">Double-click graph to reset</span>
+                            </div>
+                            <div className="influence-chain">
+                                {influencePath.map((step, i) => (
+                                    <span key={step.id} className="influence-chain-wrapper">
+                                        <span
+                                            className={`influence-chip chip-${step.type.toLowerCase().split(':')[0]}`}
+                                            title={`grad: ${step.grad}`}
+                                        >
+                                            <span className="chip-type">{step.type}</span>
+                                            <span className="chip-label">{step.label}</span>
+                                        </span>
+                                        {i < influencePath.length - 1 && <span className="influence-arrow">→</span>}
+                                    </span>
+                                ))}
+                            </div>
+                            <p className="influence-note">
+                                {influencePath[0]?.type === 'Weight'
+                                    ? `"${influencePath[0].label}" is a weight. It scales an input, then flows through ${influencePath.length - 2} operations before reaching Loss.`
+                                    : influencePath[0]?.type === 'Bias'
+                                    ? `"${influencePath[0].label}" is a bias. It shifts the neuron sum, then flows forward to Loss.`
+                                    : `This node flows through ${influencePath.length - 1} steps to reach Loss.`}
+                            </p>
                         </div>
                     )}
                 </div>

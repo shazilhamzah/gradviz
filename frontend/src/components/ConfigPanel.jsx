@@ -7,9 +7,10 @@ const ConfigPanel = ({ onApply }) => {
         graph_depth: 2,
         max_samples: 60,
         dataset: 'iris',
-        hidden_size: [4],
+        hidden_size: [4, 4],
     });
     const [saved, setSaved] = useState(false);
+    const [archText, setArchText] = useState('4, 4');
 
     const apply = async () => {
         try {
@@ -27,6 +28,16 @@ const ConfigPanel = ({ onApply }) => {
     };
 
     const upd = (k, v) => setCfg(p => ({ ...p, [k]: v }));
+
+    const handleArchChange = (text) => {
+        setArchText(text);
+        const vals = text.split(',')
+            .map(v => parseInt(v.trim()))
+            .filter(v => !isNaN(v) && v > 0);
+        if (vals.length > 0) {
+            upd('hidden_size', vals);
+        }
+    };
 
     return (
         <div className="config-panel card">
@@ -47,11 +58,8 @@ const ConfigPanel = ({ onApply }) => {
                     <input 
                         type="text" 
                         placeholder="e.g. 4,4,4"
-                        value={cfg.hidden_size.join(',')} 
-                        onChange={e => {
-                            const vals = e.target.value.split(',').map(v => parseInt(v.trim())).filter(v => !isNaN(v));
-                            upd('hidden_size', vals);
-                        }} 
+                        value={archText} 
+                        onChange={e => handleArchChange(e.target.value)} 
                     />
                     <p className="hint-inline">Comma separated. Each number is new layer.</p>
                 </div>
